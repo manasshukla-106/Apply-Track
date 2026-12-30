@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-8 animate-fadeIn">
+    
+    <!-- Hero / Top Greeting -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">
+                Overview Dashboard
+            </h1>
+            <p class="text-slate-400 mt-1">Keep track of your job search progress, interview deadlines, and overall statistics.</p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <a href="{{ url_for('applications_list') }}" class="glass-btn glass-btn-primary px-5 py-2.5 rounded-xl font-medium text-sm flex items-center space-x-2">
+                <i class="fa-solid fa-plus"></i>
+                <span>Manage Applications</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+        <!-- Card 1: Total Applications -->
+        <div class="glass-panel glass-panel-hover p-5 rounded-2xl flex flex-col justify-between h-36">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Total Active</span>
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 text-indigo-400">
+                    <i class="fa-solid fa-list-check"></i>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-bold tracking-tight text-white">{{ stats.total }}</span>
+                <span class="block text-xs text-slate-500 mt-1">Applications in tracker</span>
+            </div>
+        </div>
+
+        <!-- Card 2: Interviewing Status -->
+        <div class="glass-panel glass-panel-hover p-5 rounded-2xl flex flex-col justify-between h-36">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Interviews</span>
+                <div class="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center border border-yellow-500/20 text-yellow-400">
+                    <i class="fa-solid fa-video"></i>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-bold tracking-tight text-white">{{ stats.Interview }}</span>
+                <span class="block text-xs text-slate-500 mt-1">{{ stats.interview_rate }}% invite rate</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Selected Offer Rate -->
+        <div class="glass-panel glass-panel-hover p-5 rounded-2xl flex flex-col justify-between h-36">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Offers Recieved</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-400">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-bold tracking-tight text-white">{{ stats.Selected }}</span>
+                <span class="block text-xs text-slate-500 mt-1">{{ stats.success_rate }}% conversion rate</span>
+            </div>
+        </div>
+
+        <!-- Card 4: Rejected / Closed -->
+        <div class="glass-panel glass-panel-hover p-5 rounded-2xl flex flex-col justify-between h-36">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Closed / Rejected</span>
+                <div class="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-400">
+                    <i class="fa-solid fa-ban"></i>
+                </div>
+            </div>
+            <div class="mt-4">
+                <span class="text-3xl font-bold tracking-tight text-white">{{ stats.Rejected }}</span>
+                <span class="block text-xs text-slate-500 mt-1">Status: Rejected</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Middle Charts Section & Upcoming Interviews -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Analytics Chart -->
+        <div class="glass-panel p-6 rounded-2xl lg:col-span-2 flex flex-col justify-between space-y-4">
+            <div class="flex items-center justify-between border-b border-white/5 pb-4">
+                <h3 class="font-bold text-lg text-white">Application Pipeline</h3>
+                <span class="text-xs text-slate-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/10">Distribution Status</span>
+            </div>
+            <div class="relative flex-grow flex items-center justify-center h-64">
+                {% if stats.total > 0 %}
+                    <canvas id="pipelineChart"></canvas>
+                {% else %}
+                    <div class="text-center text-slate-500">
+                        <i class="fa-solid fa-chart-simple text-4xl mb-3 block opacity-30"></i>
+                        <p class="text-sm">No applications added yet. Your analytics will automatically populate here!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Upcoming Interviews / Next Steps -->
+        <div class="glass-panel p-6 rounded-2xl flex flex-col space-y-4">
+            <div class="flex items-center justify-between border-b border-white/5 pb-4">
+                <h3 class="font-bold text-lg text-white">Upcoming Interviews</h3>
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+            </div>
+            <div class="flex-grow overflow-y-auto space-y-3 max-h-64 pr-1">
+                {% if stats.upcoming_interviews %}
+                    {% for interview in stats.upcoming_interviews %}
+                        <div class="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors duration-200">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-sm text-indigo-300">{{ interview.company }}</span>
+                                {% if interview.round_name %}
+                                    <span class="text-[10px] uppercase font-bold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-full">
+                                        {{ interview.round_name }}
+                                    </span>
+                                {% elif interview.status == 'Applied' %}
+                                    <span class="text-[10px] uppercase font-bold text-sky-400 bg-sky-400/10 border border-sky-400/20 px-2 py-0.5 rounded-full">
+                                        Scheduled
+                                    </span>
+                                {% else %}
+                                    <span class="text-[10px] uppercase font-bold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-full">
+                                        Interviewing
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">{{ interview.role }}</p>
+                            <div class="flex items-center space-x-2 text-[11px] text-slate-500 mt-2">
+                                <i class="fa-regular fa-clock"></i>
+                                <span>{{ interview.interview_date }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-500 py-8">
+                        <i class="fa-solid fa-calendar-xmark text-3xl mb-3 block opacity-30"></i>
+                        <p class="text-sm">No interviews scheduled.</p>
+                        <p class="text-xs mt-1">Add interview dates inside your application list items.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: Latest Activity/Applications -->
+    <div class="glass-panel p-6 rounded-2xl">
+        <div class="flex items-center justify-between border-b border-white/5 pb-4 mb-4">
+            <h3 class="font-bold text-lg text-white">Recently Added Applications</h3>
+            <a href="{{ url_for('applications_list') }}" class="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
+                View All <i class="fa-solid fa-chevron-right ml-1"></i>
+            </a>
+        </div>
+        
+        {% if recent_apps %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="text-slate-400 text-xs uppercase tracking-wider border-b border-white/5 pb-2">
+                            <th class="pb-3">Company</th>
+                            <th class="pb-3">Job Role</th>
+                            <th class="pb-3">Status</th>
+                            <th class="pb-3">Date Applied</th>
+                            <th class="pb-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        {% for app in recent_apps %}
+                            <tr class="glass-row">
+                                <td class="py-3 font-semibold text-white">{{ app.company }}</td>
+                                <td class="py-3 text-slate-300">{{ app.role }}</td>
+                                <td class="py-3">
+                                    {% if app.status == 'Applied' %}
+                                        <span class="status-pill status-applied"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>Applied</span>
+                                    {% elif app.status == 'Interview' %}
+                                        <span class="status-pill status-interview"><span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>Interview</span>
+                                    {% elif app.status == 'Rejected' %}
+                                        <span class="status-pill status-rejected"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Rejected</span>
+                                    {% elif app.status == 'Selected' %}
+                                        <span class="status-pill status-selected"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Selected</span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 text-slate-400 text-xs">{{ app.created_at[:10] }}</td>
+                                <td class="py-3 text-right">
+                                    <a href="{{ url_for('applications_list', search=app.company) }}" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold px-2 py-1 rounded hover:bg-white/5 transition-all">
+                                        View details
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-8 text-slate-500">
+                <i class="fa-solid fa-briefcase-clock text-4xl mb-3 block opacity-30"></i>
+                <p class="text-sm">Start tracking your first internship!</p>
+                <a href="{{ url_for('applications_list') }}" class="text-indigo-400 hover:underline text-xs font-semibold mt-2 inline-block">
+                    Go to Applications page
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if stats.total > 0 %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const ctx = document.getElementById('pipelineChart').getContext('2d');
+        
+        // Define beautiful gradients matching our theme
+        const gradientApplied = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientApplied.addColorStop(0, 'rgba(59, 130, 246, 0.8)');
+        gradientApplied.addColorStop(1, 'rgba(59, 130, 246, 0.2)');
+
+        const gradientInterview = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientInterview.addColorStop(0, 'rgba(245, 158, 11, 0.8)');
+        gradientInterview.addColorStop(1, 'rgba(245, 158, 11, 0.2)');
+
+        const gradientSelected = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientSelected.addColorStop(0, 'rgba(16, 185, 129, 0.8)');
+        gradientSelected.addColorStop(1, 'rgba(16, 185, 129, 0.2)');
+
+        const gradientRejected = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientRejected.addColorStop(0, 'rgba(239, 68, 68, 0.8)');
+        gradientRejected.addColorStop(1, 'rgba(239, 68, 68, 0.2)');
+
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Applied', 'Interview', 'Selected', 'Rejected'],
+                datasets: [{
+                    label: 'Applications Count',
+                    data: [
+                        {{ stats.Applied }},
+                        {{ stats.Interview }},
+                        {{ stats.Selected }},
+                        {{ stats.Rejected }}
+                    ],
+                    backgroundColor: [
+                        'rgba(59, 130, 246, 0.6)',
+                        'rgba(245, 158, 11, 0.6)',
+                        'rgba(16, 185, 129, 0.6)',
+                        'rgba(239, 68, 68, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(59, 130, 246, 0.8)',
+                        'rgba(245, 158, 11, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(239, 68, 68, 0.8)'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 12
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: 'rgba(255, 255, 255, 0.7)',
+                            font: {
+                                size: 12,
+                                weight: '500'
+                            },
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        titleColor: '#fff',
+                        bodyColor: 'rgba(255, 255, 255, 0.8)',
+                        padding: 12,
+                        cornerRadius: 12,
+                        usePointStyle: true
+                    }
+                },
+                cutout: '65%'
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

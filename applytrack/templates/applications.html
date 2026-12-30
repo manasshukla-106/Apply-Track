@@ -1,0 +1,367 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6 animate-fadeIn">
+
+    <!-- Header & Action Button -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">
+                My Applications
+            </h1>
+            <p class="text-slate-400 mt-1">Manage, search, and edit your track history.</p>
+        </div>
+        <div>
+            <button onclick="openModal('addApplicationModal')" class="glass-btn glass-btn-primary px-5 py-2.5 rounded-xl font-medium text-sm flex items-center space-x-2 w-full sm:w-auto">
+                <i class="fa-solid fa-plus"></i>
+                <span>Add Application</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters & Search Form -->
+    <div class="glass-panel p-4 rounded-xl">
+        <form method="GET" action="{{ url_for('applications_list') }}" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+            <!-- Search Text Input -->
+            <div class="md:col-span-2 relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+                <input type="text" name="search" value="{{ search }}" placeholder="Search company, job role, or keywords..." 
+                    class="glass-input pl-10 pr-4 py-2.5 w-full text-sm">
+            </div>
+            <!-- Status Filter -->
+            <div>
+                <select name="status" class="glass-input px-3.5 py-2.5 w-full text-sm appearance-none bg-[#0f172a]/80 cursor-pointer">
+                    <option value="">All Statuses</option>
+                    <option value="Applied" {{ 'selected' if status_filter == 'Applied' else '' }}>Applied</option>
+                    <option value="Interview" {{ 'selected' if status_filter == 'Interview' else '' }}>Interview</option>
+                    <option value="Rejected" {{ 'selected' if status_filter == 'Rejected' else '' }}>Rejected</option>
+                    <option value="Selected" {{ 'selected' if status_filter == 'Selected' else '' }}>Selected</option>
+                </select>
+            </div>
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-3">
+                <button type="submit" class="glass-btn glass-btn-primary flex-1 py-2.5 rounded-xl font-medium text-sm">
+                    Filter
+                </button>
+                {% if search or status_filter %}
+                    <a href="{{ url_for('applications_list') }}" class="glass-btn glass-btn-secondary p-2.5 rounded-xl text-center text-sm" title="Clear Filters">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- List of Applications -->
+    {% if apps %}
+        <div class="grid grid-cols-1 gap-4">
+            {% for app in apps %}
+                <div class="glass-panel rounded-2xl p-5 md:p-6 transition-all duration-300 hover:shadow-xl hover:border-white/15 border border-white/5 relative overflow-hidden" id="app-card-{{ app.id }}">
+                    <!-- Status color indicator tag strip -->
+                    <div class="absolute left-0 top-0 bottom-0 w-1.5 
+                        {{ 'bg-blue-500' if app.status == 'Applied' }}
+                        {{ 'bg-yellow-500' if app.status == 'Interview' }}
+                        {{ 'bg-emerald-500' if app.status == 'Selected' }}
+                        {{ 'bg-red-500' if app.status == 'Rejected' }}
+                    "></div>
+
+                    <!-- Main Application Row -->
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <!-- Left section: Info -->
+                        <div class="flex flex-col md:flex-row md:items-center space-y-2 md:space-y-0 md:space-x-6">
+                            <div>
+                                <h2 class="text-xl font-bold text-white tracking-tight flex items-center space-x-2">
+                                    <span>{{ app.company }}</span>
+                                </h2>
+                                <p class="text-indigo-300 font-medium text-sm mt-0.5">{{ app.role }}</p>
+                            </div>
+                            
+                            <!-- Status & Quick Updates -->
+                            <div class="flex flex-wrap items-center gap-2">
+                                <!-- Status Badge -->
+                                {% if app.status == 'Applied' %}
+                                    <span class="status-pill status-applied"><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>Applied</span>
+                                {% elif app.status == 'Interview' %}
+                                    <span class="status-pill status-interview"><span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>Interview</span>
+                                {% elif app.status == 'Rejected' %}
+                                    <span class="status-pill status-rejected"><span class="w-1.5 h-1.5 rounded-full bg-red-400"></span>Rejected</span>
+                                {% elif app.status == 'Selected' %}
+                                    <span class="status-pill status-selected"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Selected</span>
+                                {% endif %}
+
+                                <!-- Quick Change Status Dropdown -->
+                                <div class="relative inline-block text-left ml-2">
+                                    <select onchange="quickUpdateStatus({{ app.id }}, this.value)" class="text-xs text-slate-400 bg-white/5 border border-white/10 hover:border-white/20 px-2 py-1 rounded-lg cursor-pointer transition-all focus:outline-none">
+                                        <option value="" disabled selected>Quick Update</option>
+                                        <option value="Applied">Applied</option>
+                                        <option value="Interview">Interview</option>
+                                        <option value="Selected">Selected</option>
+                                        <option value="Rejected">Rejected</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right section: Dates & Action Bar -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <!-- Show primary interview or dates -->
+                            {% if app.interview_date and app.status not in ['Rejected', 'Selected'] %}
+                                <div class="text-xs text-slate-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                                    <i class="fa-regular fa-calendar"></i>
+                                    <span>Next Stage: <strong>{{ app.interview_date }}</strong></span>
+                                </div>
+                            {% else %}
+                                <div class="text-xs text-slate-500 bg-white/5 border border-white/5 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                                    <i class="fa-regular fa-clock"></i>
+                                    <span>Added: {{ app.created_at[:10] }}</span>
+                                </div>
+                            {% endif %}
+
+                            <!-- Dropdown trigger or Edit/Delete Actions -->
+                            <div class="flex items-center space-x-1">
+                                <button onclick="toggleCardDetails({{ app.id }})" class="glass-btn glass-btn-secondary p-2 rounded-xl text-xs flex items-center space-x-1" title="Show details & interview rounds">
+                                    <i id="toggle-icon-{{ app.id }}" class="fa-solid fa-chevron-down transition-transform duration-300"></i>
+                                    <span class="hidden sm:inline">Details</span>
+                                </button>
+                                <button onclick="openEditModal({{ app.id }}, '{{ app.company | replace("'", "\\'") }}', '{{ app.role | replace("'", "\\'") }}', '{{ app.status }}', '{{ app.interview_date }}', '{{ app.notes | replace("\n", " ") | replace("'", "\\'") }}')" 
+                                    class="glass-btn glass-btn-secondary p-2 rounded-xl text-slate-300 hover:text-indigo-400" title="Edit Application">
+                                    <i class="fa-regular fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="openDeleteModal({{ app.id }}, '{{ app.company | replace("'", "\\'") }}')" 
+                                    class="glass-btn glass-btn-secondary p-2 rounded-xl text-slate-300 hover:text-rose-400" title="Delete">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expanded Card Detail Block -->
+                    <div id="card-detail-{{ app.id }}" class="hidden border-t border-white/5 mt-5 pt-5 grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
+                        
+                        <!-- Left Block: Notes & Overview -->
+                        <div class="space-y-4">
+                            <div>
+                                <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">My Application Notes</h3>
+                                <div class="p-4 rounded-xl border border-white/5 bg-white/[0.01] text-sm text-slate-300 leading-relaxed min-h-[100px] whitespace-pre-wrap">
+                                    {% if app.notes %}{{ app.notes }}{% else %}<span class="text-slate-500 italic">No notes added. Write about company details, resume customized info, salary stats etc.</span>{% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Block: Interview Rounds relationship list and form -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Interview Timelines</h3>
+                                <span class="text-[10px] text-indigo-400 bg-indigo-400/10 border border-indigo-400/20 px-2.5 py-0.5 rounded-full font-bold">
+                                    {{ app.interviews | length }} Round(s)
+                                </span>
+                            </div>
+
+                            <!-- List of existing interview rounds -->
+                            <div class="space-y-2.5 max-h-[160px] overflow-y-auto pr-1">
+                                {% if app.interviews %}
+                                    {% for intv in app.interviews %}
+                                        <div class="p-3 rounded-xl border border-white/5 bg-white/[0.02] flex items-center justify-between hover:bg-white/[0.04] transition-all">
+                                            <div>
+                                                <p class="font-bold text-sm text-slate-200">{{ intv.round_name }}</p>
+                                                <p class="text-xs text-indigo-300 mt-0.5"><i class="fa-regular fa-calendar-check mr-1"></i>{{ intv.interview_date }}</p>
+                                                {% if intv.notes %}
+                                                    <p class="text-xs text-slate-400 mt-1 italic">{{ intv.notes }}</p>
+                                                {% endif %}
+                                            </div>
+                                            <form method="POST" action="{{ url_for('delete_interview', app_id=app.id, interview_id=intv.id) }}" class="inline">
+                                                <button type="submit" class="text-slate-500 hover:text-rose-400 text-xs p-1 transition-colors" title="Delete Round" onclick="return confirm('Are you sure you want to delete this interview round?')">
+                                                    <i class="fa-regular fa-circle-xmark text-sm"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="p-4 text-center text-slate-500 border border-dashed border-white/10 rounded-xl bg-white/[0.01]">
+                                        <p class="text-xs">No interviews logged yet.</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Form to Add Interview Round -->
+                            <form method="POST" action="{{ url_for('add_interview', app_id=app.id) }}" class="space-y-3 p-3.5 rounded-xl border border-white/5 bg-white/[0.01]">
+                                <p class="text-xs font-semibold text-slate-300">Add Next Round Interview Stage</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" name="round_name" placeholder="Round Name (e.g., Coding test)" required class="glass-input px-3 py-1.5 text-xs w-full">
+                                    <input type="date" name="interview_date" required class="glass-input px-3 py-1.5 text-xs w-full">
+                                </div>
+                                <input type="text" name="notes" placeholder="Quick notes (location, preparation...)" class="glass-input px-3 py-1.5 text-xs w-full">
+                                <button type="submit" class="glass-btn glass-btn-primary w-full py-1.5 rounded-lg text-xs font-bold">
+                                    Add Stage Round
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-panel text-center py-16 rounded-2xl">
+            <div class="max-w-md mx-auto space-y-4">
+                <div class="w-16 h-16 rounded-full bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20 text-indigo-400 mx-auto text-2xl">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">No applications found</h3>
+                    <p class="text-slate-400 text-sm mt-1">{% if search or status_filter %}No search result matches your query. Clear filters and try again!{% else %}You haven't logged any internship applications yet. Add your first application to start tracking!{% endif %}</p>
+                </div>
+                <div class="pt-2 flex justify-center space-x-3">
+                    {% if search or status_filter %}
+                        <a href="{{ url_for('applications_list') }}" class="glass-btn glass-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold">
+                            Clear Filters
+                        </a>
+                    {% endif %}
+                    <button onclick="openModal('addApplicationModal')" class="glass-btn glass-btn-primary px-4 py-2 rounded-xl text-xs font-semibold">
+                        Add Application
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+<!-- MODAL: ADD APPLICATION -->
+<div id="addApplicationModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 glass-modal animate-fadeIn">
+    <div class="glass-panel w-full max-w-lg rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+        <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-plus-circle text-indigo-400"></i>
+                <span>Add New Internship</span>
+            </h2>
+            <button onclick="closeModal('addApplicationModal')" class="text-slate-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form method="POST" action="{{ url_for('add_application') }}" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Company Name *</label>
+                    <input type="text" name="company" required placeholder="e.g. Google, Stripe" class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Job Role *</label>
+                    <input type="text" name="role" required placeholder="e.g. Software Engineer Intern" class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                    <select name="status" class="glass-input w-full px-4 py-2.5 text-sm appearance-none bg-[#0f172a]/90 cursor-pointer">
+                        <option value="Applied" selected>Applied</option>
+                        <option value="Interview">Interview</option>
+                        <option value="Selected">Selected</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Interview Date (optional)</label>
+                    <input type="date" name="interview_date" class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Notes / Reminders (optional)</label>
+                <textarea name="notes" rows="4" placeholder="Mention links, points, salary specs, referral name etc..." class="glass-input w-full px-4 py-2.5 text-sm"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeModal('addApplicationModal')" class="glass-btn glass-btn-secondary px-5 py-2.5 rounded-xl font-medium text-sm">
+                    Cancel
+                </button>
+                <button type="submit" class="glass-btn glass-btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
+                    Save Application
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: EDIT APPLICATION -->
+<div id="editApplicationModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 glass-modal animate-fadeIn">
+    <div class="glass-panel w-full max-w-lg rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
+        <div class="px-6 py-4 border-b border-white/5 flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+                <i class="fa-solid fa-pen-to-square text-indigo-400"></i>
+                <span>Edit Application details</span>
+            </h2>
+            <button onclick="closeModal('editApplicationModal')" class="text-slate-400 hover:text-white transition-colors">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form id="editApplicationForm" method="POST" class="p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Company Name *</label>
+                    <input type="text" id="edit_company" name="company" required class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Job Role *</label>
+                    <input type="text" id="edit_role" name="role" required class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Status *</label>
+                    <select id="edit_status" name="status" required class="glass-input w-full px-4 py-2.5 text-sm appearance-none bg-[#0f172a]/90 cursor-pointer">
+                        <option value="Applied">Applied</option>
+                        <option value="Interview">Interview</option>
+                        <option value="Selected">Selected</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Interview Date (optional)</label>
+                    <input type="date" id="edit_interview_date" name="interview_date" class="glass-input w-full px-4 py-2.5 text-sm">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Notes / Reminders (optional)</label>
+                <textarea id="edit_notes" name="notes" rows="4" class="glass-input w-full px-4 py-2.5 text-sm"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeModal('editApplicationModal')" class="glass-btn glass-btn-secondary px-5 py-2.5 rounded-xl font-medium text-sm">
+                    Cancel
+                </button>
+                <button type="submit" class="glass-btn glass-btn-primary px-5 py-2.5 rounded-xl font-medium text-sm">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: DELETE APPLICATION CONFIRMATION -->
+<div id="deleteApplicationModal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 glass-modal animate-fadeIn">
+    <div class="glass-panel w-full max-w-md rounded-2xl overflow-hidden border border-white/10 shadow-2xl p-6 text-center space-y-4">
+        <div class="w-14 h-14 rounded-full bg-rose-500/10 flex items-center justify-center border border-rose-500/20 text-rose-400 mx-auto text-xl">
+            <i class="fa-regular fa-trash-can"></i>
+        </div>
+        <div>
+            <h3 class="text-lg font-bold text-white">Delete Application</h3>
+            <p class="text-sm text-slate-400 mt-1">Are you sure you want to delete <strong id="delete_company_name" class="text-indigo-300"></strong> application? This action cannot be undone.</p>
+        </div>
+        <form id="deleteApplicationForm" method="POST" class="flex items-center justify-center space-x-3 pt-2">
+            <button type="button" onclick="closeModal('deleteApplicationModal')" class="glass-btn glass-btn-secondary px-5 py-2.5 rounded-xl font-medium text-sm flex-1">
+                Cancel
+            </button>
+            <button type="submit" class="glass-btn bg-rose-600 hover:bg-rose-700 text-white border-none shadow-lg shadow-rose-600/30 px-5 py-2.5 rounded-xl font-medium text-sm flex-1">
+                Delete
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

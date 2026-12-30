@@ -1,0 +1,72 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Create Account · ApplyTrack{% endblock %}
+
+{% block auth_content %}
+    <h1 class="text-2xl font-bold text-white mb-1">Create your account</h1>
+    <p class="text-sm text-slate-400 mb-6">Start tracking your internship applications in seconds.</p>
+
+    <form method="POST" class="space-y-4">
+        <div>
+            <label for="name" class="block text-xs font-medium text-slate-400 mb-1.5">Your Name</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500">
+                    <i class="fa-regular fa-user"></i>
+                </span>
+                <input type="text" id="name" name="name" required placeholder="e.g., John Doe"
+                    class="glass-input w-full pl-11 pr-4 py-3 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label for="email" class="block text-xs font-medium text-slate-400 mb-1.5">Email Address</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500">
+                    <i class="fa-regular fa-envelope"></i>
+                </span>
+                <input type="email" id="email" name="email" required placeholder="you@example.com"
+                    class="glass-input w-full pl-11 pr-4 py-3 text-sm">
+            </div>
+        </div>
+
+        <div>
+            <label for="password" class="block text-xs font-medium text-slate-400 mb-1.5">Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500">
+                    <i class="fa-solid fa-lock"></i>
+                </span>
+                <input type="password" id="password" name="password" required minlength="8" placeholder="At least 8 characters"
+                    class="glass-input w-full pl-11 pr-12 py-3 text-sm">
+                <button type="button" id="toggle_password" onclick="togglePasswordVisibility('password', 'toggle_password')"
+                    class="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-500 hover:text-white transition-colors">
+                    <i class="fa-regular fa-eye text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <div>
+            <label for="confirm" class="block text-xs font-medium text-slate-400 mb-1.5">Confirm Password</label>
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-500">
+                    <i class="fa-solid fa-lock"></i>
+                </span>
+                <input type="password" id="confirm" name="confirm" required minlength="8" placeholder="Re-enter your password"
+                    class="glass-input w-full pl-11 pr-4 py-3 text-sm">
+            </div>
+        </div>
+
+        <button type="submit" class="glass-btn glass-btn-primary w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center space-x-2 mt-2">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Create Account</span>
+        </button>
+    </form>
+
+    <div class="mt-6 pt-6 border-t border-white/5 text-center">
+        <p class="text-sm text-slate-400">
+            Already have an account?
+            <a href="{{ url_for('login') }}" class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors">
+                Log in
+            </a>
+        </p>
+    </div>
+{% endblock %}
